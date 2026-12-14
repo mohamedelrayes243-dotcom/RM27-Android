@@ -21,8 +21,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Prepare Android project
         run: |
+          set -e
+
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/java/com/rayes/rm27
           mkdir -p app/src/main/res
@@ -32,40 +43,42 @@ jobs:
           cp MainActivity.java app/src/main/java/com/rayes/rm27/MainActivity.java
           cp build.gradle app/build.gradle
 
-          if [ -f RM27_Icon_Pack.zip ]; then
-            mkdir -p /tmp/rm27_icons
-            unzip -o RM27_Icon_Pack.zip -d /tmp/rm27_icons
-
-            ICON_RES=$(find /tmp/rm27_icons -type d -name res -print -quit)
-
-            if [ -n "$ICON_RES" ]; then
-              cp -R "$ICON_RES"/. app/src/main/res/
-            else
-              find /tmp/rm27_icons -type d \( -name 'mipmap-*' -o -name 'drawable-*' \) | while read dir; do
-                cp -R "$dir" app/src/main/res/
-              done
-            fi
-
-            echo "Icon resources copied"
-          else
-            echo "Icon ZIP not found"
+          if [ ! -f RM27_Icon_Pack.zip ]; then
+            echo "ERROR: Icon ZIP not found"
             exit 1
           fi
+
+          mkdir -p /tmp/rm27_icons
+          unzip -o RM27_Icon_Pack.zip -d /tmp/rm27_icons
+
+          ICON_RES=$(find /tmp/rm27_icons -type d -name res -print -quit)
+
+          if [ -z "$ICON_RES" ]; then
+            echo "ERROR: res folder not found"
+            exit 1
+          fi
+
+          for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            SOURCE="$ICON_RES/mipmap-$density"
+
+            if [ -d "$SOURCE" ]; then
+              mkdir -p "app/src/main/res/mipmap-$density"
+              cp -f "$SOURCE"/* "app/src/main/res/mipmap-$density/"
+            fi
+          done
+
+          if [ ! -f app/src/main/res/mipmap-xxxhdpi/ic_launcher.png ]; then
+            echo "ERROR: ic_launcher.png missing"
+            exit 1
+          fi
+
+          echo "Launcher icon files copied successfully"
 
           cat > build.gradle <<'EOF'
           plugins {
               id 'com.android.application' version '8.7.3' apply false
           }
           EOF
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
 
       - name: Build APK
         run: gradle --no-daemon assembleDebug
