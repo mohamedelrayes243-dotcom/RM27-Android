@@ -33,10 +33,23 @@ jobs:
           cp build.gradle app/build.gradle
 
           if [ -f RM27_Icon_Pack.zip ]; then
+            mkdir -p /tmp/rm27_icons
             unzip -o RM27_Icon_Pack.zip -d /tmp/rm27_icons
-            if [ -d /tmp/rm27_icons/res ]; then
-              cp -R /tmp/rm27_icons/res/. app/src/main/res/
+
+            ICON_RES=$(find /tmp/rm27_icons -type d -name res -print -quit)
+
+            if [ -n "$ICON_RES" ]; then
+              cp -R "$ICON_RES"/. app/src/main/res/
+            else
+              find /tmp/rm27_icons -type d \( -name 'mipmap-*' -o -name 'drawable-*' \) | while read dir; do
+                cp -R "$dir" app/src/main/res/
+              done
             fi
+
+            echo "Icon resources copied"
+          else
+            echo "Icon ZIP not found"
+            exit 1
           fi
 
           cat > build.gradle <<'EOF'
@@ -46,7 +59,7 @@ jobs:
           EOF
 
       - name: Setup Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
