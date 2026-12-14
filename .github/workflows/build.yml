@@ -13,9 +13,6 @@ on:
       - 'settings.gradle'
       - 'RM27_Icon_Pack.zip'
 
-permissions:
-  contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -35,10 +32,12 @@ jobs:
           cp MainActivity.java app/src/main/java/com/rayes/rm27/MainActivity.java
           cp build.gradle app/build.gradle
 
-          unzip -o RM27_Icon_Pack.zip -d /tmp/rm27-icon
-          cp -R /tmp/rm27-icon/res/. app/src/main/res/
-
-          rm -rf app/src/main/res/mipmap-anydpi-v26
+          if [ -f RM27_Icon_Pack.zip ]; then
+            unzip -o RM27_Icon_Pack.zip -d /tmp/rm27_icons
+            if [ -d /tmp/rm27_icons/res ]; then
+              cp -R /tmp/rm27_icons/res/. app/src/main/res/
+            fi
+          fi
 
           cat > build.gradle <<'EOF'
           plugins {
@@ -47,7 +46,7 @@ jobs:
           EOF
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -56,8 +55,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build APK
-        run: |
-          gradle --no-daemon assembleDebug
+        run: gradle --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
