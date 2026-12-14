@@ -11,6 +11,10 @@ on:
       - 'AndroidManifest.xml'
       - 'build.gradle'
       - 'settings.gradle'
+      - 'RM27_Icon_Pack.zip'
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -24,10 +28,17 @@ jobs:
         run: |
           mkdir -p app/src/main/assets
           mkdir -p app/src/main/java/com/rayes/rm27
+          mkdir -p app/src/main/res
+
           cp index.html app/src/main/assets/index.html
           cp AndroidManifest.xml app/src/main/AndroidManifest.xml
           cp MainActivity.java app/src/main/java/com/rayes/rm27/MainActivity.java
           cp build.gradle app/build.gradle
+
+          unzip -o RM27_Icon_Pack.zip -d /tmp/rm27-icon
+          cp -R /tmp/rm27-icon/res/. app/src/main/res/
+
+          rm -rf app/src/main/res/mipmap-anydpi-v26
 
           cat > build.gradle <<'EOF'
           plugins {
